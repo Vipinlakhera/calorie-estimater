@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NutriAI – Calorie Estimator</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f3;--card:#fff;--tx:#1d2a1f;--mut:#667366;--br:#dfe4da;--ac:#2f8f4e;--acs:#e3f3e8;--p:#3b82c4;--c:#e0a31b;--f:#d9534f}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121612;--card:#1b211b;--tx:#e8efe8;--mut:#93a193;--br:#2c352c;--ac:#4cc072;--acs:#1f3325;--p:#6aa8e6;--c:#f0bf4a;--f:#ee7b77}}
+:root[data-theme="dark"]{--bg:#121612;--card:#1b211b;--tx:#e8efe8;--mut:#93a193;--br:#2c352c;--ac:#4cc072;--acs:#1f3325;--p:#6aa8e6;--c:#f0bf4a;--f:#ee7b77}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+.w{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:14px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
+.tab{flex:1;white-space:nowrap;padding:9px 12px;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:10px;font-size:14px;cursor:pointer}
+.tab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+textarea,input,select{width:100%;padding:9px 10px;border:1px solid var(--br);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
+textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
+label{font-size:12px;color:var(--mut);display:block;margin:6px 0 3px}
+button.b{padding:10px 14px;border:0;border-radius:9px;background:var(--ac);color:#fff;font:inherit;font-size:14px;cursor:pointer;margin-top:8px}
+button.g{background:var(--acs);color:var(--ac)}
+button.x{background:none;border:0;color:var(--f);cursor:pointer;font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--acs);color:var(--ac);cursor:pointer;border:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--br)}th{color:var(--mut);font-weight:500}
+.sc{overflow-x:auto}
+.ring{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring div{width:96px;height:96px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mut)}
+.ring b{display:block;font-size:22px;color:var(--tx)}
+.bar{height:9px;background:var(--br);border-radius:9px;overflow:hidden;margin:3px 0 9px}.bar i{display:block;height:100%}
+.tip{background:var(--acs);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:6px}
+.warn{color:var(--f);font-size:13px;margin-top:6px}
+.big{font-size:26px;font-weight:600}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🥗 NutriAI – Calorie Estimator</h1>
+<div class="sub">Likho jo khaya (Hindi/English), AI estimate karega calories aur macros. Sirf andaza hai, medical salah nahi.</div>
+<div class="tabs" id="tabs"></div>
+
+<section id="t0">
+ <div class="card">
+  <h2>🔍 Smart Estimator</h2>
+  <textarea id="txt" placeholder="Jaise: 2 roti, 1 katori dal, 100g paneer, 1 chai, half plate biryani"></textarea>
+  <div class="chips" id="ex"></div>
+  <label>Meal type</label>
+  <select id="meal"><option>Breakfast</option><option>Lunch</option><option>Snack</option><option>Dinner</option></select>
+  <button class="b" onclick="estimate()">Estimate karo</button>
+ </div>
+ <div class="card hide" id="res"></div>
+ <div class="card">
+  <h2>➕ Manual add</h2>
+  <div class="row"><div><label>Food search</label><input id="q" placeholder="roti, dosa, apple…" oninput="fill()"></div>
+  <div><label>Food</label><select id="fs"></select></div>
+  <div><label>Quantity</label><input id="fq" type="number" value="1" min="0.25" step="0.25"></div></div>
+  <button class="b g" onclick="manual()">Log mein jodo</button>
+ </div>
+</section>
+
+<section id="t1" class="hide">
+ <div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+  <div class="ring" id="ring"><div><span><b id="rk">0</b>kcal</span></div></div>
+  <div style="flex:1;min-width:180px"><div id="rs" class="big"></div><div class="sub" id="rt"></div>
+   <div id="mac"></div></div>
+ </div>
+ <div class="card"><h2>💡 Insights</h2><div id="ins"></div></div>
+ <div class="card"><h2>📋 Aaj ka log</h2><div class="sc"><table id="lt"></table></div>
+ <button class="b g" onclick="clr()">Log clear karo</button></div>
+</section>
+
+<section id="t2" class="hide">
+ <div class="card"><h2>👤 Profile &amp; Daily Goal</h2>
+  <div class="row"><div><label>Gender</label><select id="sx"><option value="m">Male</option><option value="f">Female</option></select></div>
+  <div><label>Age</label><input id="ag" type="number" value="22"></div>
+  <div><label>Height (cm)</label><input id="ht" type="number" value="170"></div>
+  <div><label>Weight (kg)</label><input id="wt" type="number" value="65"></div></div>
+  <div class="row"><div><label>Activity</label><select id="ac"><option value="1.2">Kam (desk job)</option><option value="1.375" selected>Light (1-3 din exercise)</option><option value="1.55">Moderate (3-5 din)</option><option value="1.725">Heavy (daily)</option></select></div>
+  <div><label>Goal</label><select id="gl"><option value="-500">Weight loss</option><option value="0" selected>Maintain</option><option value="300">Weight gain</option></select></div></div>
+  <button class="b" onclick="saveP()">Calculate</button>
+  <div id="pr"></div>
+ </div>
+</section>
+
+<section id="t3" class="hide">
+ <div class="card"><h2>🏃 Exercise Calorie Burn</h2>
+  <div class="row"><div><label>Activity</label><select id="ex1"></select></div>
+  <div><label>Minutes</label><input id="mn" type="number" value="30"></div></div>
+  <button class="b" onclick="burn()">Burn calculate</button>
+  <div id="bo"></div>
+ </div>
+</section>
+</div>
+
+<script>
+// name, aliases, unit, kcal, protein, carbs, fat (per 1 unit)
+const DB=[
+["Roti / Chapati",["roti","chapati","phulka","chapatti"],"1 roti",100,3,18,2.5],
+["Paratha (plain)",["paratha","parantha"],"1 paratha",260,5,36,10],
+["Aloo Paratha",["aloo paratha","aloo parantha"],"1 paratha",300,6,42,12],
+["Chawal (rice)",["chawal","rice","plain rice","steamed rice"],"1 katori",195,4,43,0.4],
+["Dal",["dal","daal","dal tadka","lentil"],"1 katori",150,8,22,3],
+["Rajma",["rajma"],"1 katori",180,9,28,3],
+["Chole",["chole","chana masala","chickpea"],"1 katori",190,9,28,5],
+["Paneer",["paneer"],"100 g",265,18,1.2,20],
+["Paneer Butter Masala",["paneer butter masala","shahi paneer","paneer masala"],"1 katori",300,12,10,24],
+["Sabzi (mixed veg)",["sabzi","sabji","mixed veg","vegetable"],"1 katori",110,3,12,6],
+["Chicken Curry",["chicken curry","chicken masala"],"1 katori",240,22,6,14],
+["Grilled Chicken",["grilled chicken","chicken breast","chicken"],"100 g",165,31,0,3.6],
+["Egg (boiled)",["egg","anda","boiled egg"],"1 egg",78,6,0.6,5],
+["Omelette",["omelette","omelet"],"1 (2 eggs)",190,13,1,15],
+["Idli",["idli"],"1 idli",40,1.5,8,0.2],
+["Dosa",["dosa"],"1 dosa",135,3,22,4],
+["Sambar",["sambar"],"1 katori",80,4,12,2],
+["Poha",["poha"],"1 plate",250,5,45,6],
+["Upma",["upma"],"1 plate",230,5,35,8],
+["Oats",["oats","oatmeal","daliya"],"1 bowl",150,5,27,3],
+["Biryani",["biryani","biriyani"],"1 plate",400,15,55,12],
+["Samosa",["samosa"],"1 pc",260,4,28,15],
+["Bhatura",["bhatura","bhature"],"1 pc",300,6,38,14],
+["Maggi / Noodles",["maggi","noodles","chowmein"],"1 pack",350,8,45,15],
+["Pizza",["pizza"],"1 slice",285,12,36,10],
+["Burger",["burger"],"1 burger",300,15,30,14],
+["French Fries",["fries","french fries"],"1 serving",365,4,48,17],
+["Bread",["bread","toast"],"1 slice",80,3,14,1],
+["Butter",["butter","makhan"],"1 tsp",36,0,0,4],
+["Ghee",["ghee"],"1 tsp",45,0,0,5],
+["Doodh (milk)",["doodh","milk"],"1 glass",150,8,12,8],
+["Dahi (curd)",["dahi","curd","yogurt","raita"],"1 katori",60,3.5,5,3],
+["Lassi (sweet)",["lassi"],"1 glass",200,6,32,5],
+["Chai",["chai","tea"],"1 cup",70,2,10,2.5],
+["Coffee",["coffee"],"1 cup",50,2,6,2],
+["Cola / Soft drink",["cola","coke","pepsi","soft drink"],"1 can",140,0,35,0],
+["Banana",["banana","kela"],"1 pc",105,1,27,0.4],
+["Apple",["apple","seb"],"1 pc",95,0.5,25,0.3],
+["Almonds / Badam",["almond","almonds","badam"],"10 pcs",70,2.5,2.5,6],
+["Peanut Butter",["peanut butter"],"1 tbsp",95,4,3,8],
+["Salad",["salad"],"1 bowl",30,1,6,0.2],
+["Gulab Jamun",["gulab jamun"],"1 pc",150,2,22,6],
+["Kheer",["kheer"],"1 katori",220,5,32,8]
+];
+const NUM={ek:1,one:1,do:2,two:2,teen:3,three:3,char:4,four:4,paanch:5,panch:5,five:5,half:.5,aadha:.5,adha:.5,quarter:.25};
+const MET=[["Walking (slow)",3],["Walking (brisk)",4.3],["Running",9.8],["Cycling",7.5],["Swimming",6],["Yoga",2.5],["Gym / weights",5],["Skipping rope",11],["Dancing",5.5],["Football / Cricket",7]];
+const EX=["2 roti, 1 katori dal, 1 katori sabzi","1 dosa, 1 sambar, 1 chai","2 egg, 2 bread, 1 coffee","half plate biryani, 1 raita, 1 cola","100g paneer, 2 roti"];
+let log=[],prof=null,last=[];
+try{log=JSON.parse(localStorage.getItem("nlog")||"[]");prof=JSON.parse(localStorage.getItem("nprof")||"null")}catch(e){}
+const $=id=>document.getElementById(id),r1=n=>Math.round(n*10)/10;
+function save(){try{localStorage.setItem("nlog",JSON.stringify(log));localStorage.setItem("nprof",JSON.stringify(prof))}catch(e){}}
+
+// Tabs
+["Estimate","Dashboard","Profile","Exercise"].forEach((n,i)=>{const b=document.createElement("button");b.className="tab"+(i?"":" on");b.textContent=n;b.onclick=()=>tab(i);$("tabs").appendChild(b)});
+function tab(i){[...$("tabs").children].forEach((b,j)=>b.classList.toggle("on",i==j));[0,1,2,3].forEach(j=>$("t"+j).classList.toggle("hide",i!=j));if(i==1)dash()}
+
+// NLP-style parser
+function matchFood(s){let best=null,bl=0;DB.forEach(f=>f[1].forEach(a=>{if(s.includes(a)&&a.length>bl){bl=a.length;best=f}}));return best}
+function parse(t){
+ const parts=t.toLowerCase().replace(/\baur\b|\band\b|\+|\n|;/g,",").split(",").map(s=>s.trim()).filter(Boolean);
+ const ok=[],bad=[];
+ parts.forEach(p=>{
+  const f=matchFood(p);if(!f){bad.push(p);return}
+  let q=1,m;
+  if(m=p.match(/(\d+(?:\.\d+)?)\s*(?:g|gm|gram|grams)\b/)){q=f[2].includes("g")&&f[2].startsWith("100")?+m[1]/100:+m[1]/100}
+  else if(m=p.match(/(\d+)\s*\/\s*(\d+)/))q=m[1]/m[2];
+  else if(m=p.match(/\d+(?:\.\d+)?/))q=+m[0];
+  else{for(const w in NUM){if(new RegExp("\\b"+w+"\\b").test(p)){q=NUM[w];break}}}
+  if(/\bhalf\b|\baadha\b|\badha\b/.test(p)&&!/\d/.test(p))q=.5;
+  ok.push({f,q});
+ });
+ return{ok,bad};
+}
+function item(f,q,meal){return{id:Date.now()+Math.random(),name:f[0],unit:f[2],q:r1(q),kcal:Math.round(f[3]*q),p:r1(f[4]*q),c:r1(f[5]*q),fat:r1(f[6]*q),meal}}
+function estimate(){
+ const t=$("txt").value.trim();if(!t)return;
+ const{ok,bad}=parse(t);const meal=$("meal").value;
+ last=ok.map(o=>item(o.f,o.q,meal));
+ const box=$("res");box.classList.remove("hide");
+ if(!last.length){box.innerHTML='<div class="warn">Koi food pehchana nahi gaya. Dusre naam try karo.</div>';return}
+ const T=last.reduce((a,x)=>({k:a.k+x.kcal,p:a.p+x.p,c:a.c+x.c,f:a.f+x.fat}),{k:0,p:0,c:0,f:0});
+ box.innerHTML='<h2>Result</h2><div class="sc"><table><tr><th>Food</th><th>Qty</th><th>kcal</th><th>P</th><th>C</th><th>F</th></tr>'+
+ last.map(x=>`<tr><td>${x.name}<br><small style="color:var(--mut)">${x.unit}</small></td><td>${x.q}</td><td>${x.kcal}</td><td>${x.p}</td><td>${x.c}</td><td>${x.fat}</td></tr>`).join("")+
+ `<tr><th>Total</th><th></th><th>${T.k}</th><th>${r1(T.p)}</th><th>${r1(T.c)}</th><th>${r1(T.f)}</th></tr></table></div>`+
+ (bad.length?`<div class="warn">Nahi samajh aaya: ${bad.join(", ")}</div>`:"")+
+ `<button class="b" onclick="addAll()">Sab log mein jodo</button>`;
+}
+function addAll(){log.push(...last);last=[];save();$("res").classList.add("hide");$("txt").value="";tab(1)}
+
+// Manual
+function fill(){const q=$("q").value.toLowerCase();$("fs").innerHTML=DB.map((f,i)=>[f,i]).filter(([f])=>!q||f[0].toLowerCase().includes(q)||f[1].some(a=>a.includes(q))).map(([f,i])=>`<option value="${i}">${f[0]} (${f[2]}, ${f[3]} kcal)</option>`).join("")}
+function manual(){const i=$("fs").value;if(i==="")return;const q=+$("fq").value||1;log.push(item(DB[i],q,$("meal").value));save();tab(1)}
+
+// Goal / BMR
+function goal(){
+ if(!prof)return{bmr:0,tdee:0,target:2000,bmi:0};
+ const bmr=10*prof.w+6.25*prof.h-5*prof.a+(prof.s=="m"?5:-161);
+ const tdee=bmr*prof.act,target=Math.max(1200,Math.round(tdee+prof.g));
+ return{bmr:Math.round(bmr),tdee:Math.round(tdee),target,bmi:prof.w/Math.pow(prof.h/100,2)};
+}
+function saveP(){
+ prof={s:$("sx").value,a:+$("ag").value,h:+$("ht").value,w:+$("wt").value,act:+$("ac").value,g:+$("gl").value};save();
+ const g=goal(),b=g.bmi,cat=b<18.5?"Underweight":b<25?"Normal":b<30?"Overweight":"Obese";
+ $("pr").innerHTML=`<div class="tip">BMR: <b>${g.bmr}</b> kcal · TDEE: <b>${g.tdee}</b> kcal<br>Daily target: <b>${g.target} kcal</b><br>BMI: <b>${r1(b)}</b> (${cat})<br>Protein target: ~<b>${Math.round(prof.w*1.2)} g</b>/din</div>`;
+}
+
+// Dashboard
+function dash(){
+ const g=goal(),T=log.reduce((a,x)=>({k:a.k+x.kcal,p:a.p+x.p,c:a.c+x.c,f:a.f+x.fat}),{k:0,p:0,c:0,f:0});
+ const pct=Math.min(100,T.k/g.target*100),over=T.k>g.target;
+ $("ring").style.background=`conic-gradient(${over?"var(--f)":"var(--ac)"} ${pct*3.6}deg,var(--br) 0)`;
+ $("rk").textContent=T.k;
+ $("rs").textContent=over?`${T.k-g.target} kcal zyada`:`${g.target-T.k} kcal bache`;
+ $("rt").textContent=`Target: ${g.target} kcal`+(prof?"":" (default – Profile tab mein apna goal set karo)");
+ const tot=T.p*4+T.c*4+T.f*9||1;
+ const bar=(n,v,kc,col)=>`<div style="font-size:12px">${n}: ${r1(v)} g (${Math.round(kc/tot*100)}%)</div><div class="bar"><i style="width:${Math.round(kc/tot*100)}%;background:${col}"></i></div>`;
+ $("mac").innerHTML=bar("Protein",T.p,T.p*4,"var(--p)")+bar("Carbs",T.c,T.c*4,"var(--c)")+bar("Fat",T.f,T.f*9,"var(--f)");
+ // insights
+ const tips=[];
+ if(!log.length)tips.push("Abhi kuch log nahi hai. Estimate tab se khana add karo.");
+ else{
+  const pp=T.p*4/tot*100,cp=T.c*4/tot*100,fp=T.f*9/tot*100;
+  const pt=prof?prof.w*1.2:55;
+  if(over)tips.push("Aap target se upar ho. Agle meal halka rakho ya 30 min walk karo.");
+  else if(pct>80)tips.push("Target ke kareeb ho. Baaki meal light rakho.");
+  if(T.p<pt*.7)tips.push(`Protein kam hai (${r1(T.p)} g). Dal, paneer, egg, dahi badhao.`);
+  if(cp>65)tips.push("Carbs bahut zyada (65%+). Roti/chawal ke saath sabzi aur protein lo.");
+  if(fp>38)tips.push("Fat zyada hai. Fried items aur ghee/butter kam karo.");
+  const sn={};log.forEach(x=>sn[x.meal]=(sn[x.meal]||0)+x.kcal);
+  const mx=Object.entries(sn).sort((a,b)=>b[1]-a[1])[0];
+  tips.push(`Sabse zyada calories: ${mx[0]} (${mx[1]} kcal).`);
+  if(!tips.some(t=>/zyada|kam hai/.test(t)))tips.push("Balance achha lag raha hai. Keep going! 👍");
+ }
+ $("ins").innerHTML=tips.map(t=>`<div class="tip">${t}</div>`).join("");
+ $("lt").innerHTML='<tr><th>Meal</th><th>Food</th><th>Qty</th><th>kcal</th><th></th></tr>'+log.map(x=>`<tr><td>${x.meal}</td><td>${x.name}</td><td>${x.q}</td><td>${x.kcal}</td><td><button class="x" onclick="del(${x.id})">✕</button></td></tr>`).join("");
+}
+function del(id){log=log.filter(x=>x.id!=id);save();dash()}
+function clr(){log=[];save();dash()}
+
+// Exercise
+$("ex1").innerHTML=MET.map((m,i)=>`<option value="${i}">${m[0]}</option>`).join("");
+function burn(){
+ const w=prof?prof.w:65,m=+$("mn").value||0,k=Math.round(MET[$("ex1").value][1]*w*m/60);
+ $("bo").innerHTML=`<div class="tip">~<b>${k} kcal</b> burn honge (${w} kg weight ke hisaab se).</div>`;
+}
+$("ex").innerHTML=EX.map(e=>`<button class="chip" onclick="$('txt').value=this.textContent">${e}</button>`).join("");
+fill();
+if(prof){$("sx").value=prof.s;$("ag").value=prof.a;$("ht").value=prof.h;$("wt").value=prof.w;$("ac").value=prof.act;$("gl").value=prof.g;saveP()}
+</script>
+</body>
+</html>
